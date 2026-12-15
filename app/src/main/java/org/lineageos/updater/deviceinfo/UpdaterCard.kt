@@ -52,10 +52,10 @@ import kotlin.math.roundToInt
 private const val MARK_X_HEIGHT_RATIO = 0.55f
 
 // Brand guide: "Do not warp, transform". Derive width from height to keep logo proportions.
-private const val MARK_WIDTH_MULTIPLIER = 2.5f
+private const val MARK_WIDTH_MULTIPLIER = 1.2f
 
 // Brand guide: "higher numbers' lower edges". Scale the gap from the mark, not a fixed dp.
-private const val VERSION_MARK_SPACING_RATIO = 0.10f
+private const val VERSION_MARK_SPACING_RATIO = 0.18f
 
 // Pattern: preferred circle radius before snapping the pattern to the card height.
 private const val PATTERN_BASE_RADIUS_DP = 25
@@ -199,10 +199,10 @@ fun UpdaterCard(
     modifier: Modifier = Modifier,
     shape: Shape = CornerExtraLarge1,
 ) {
-    val brandColor = colorResource(R.color.brand_primary)
-    val onBrandColor = colorResource(R.color.on_brand_surface)
-    val patternColor = colorResource(R.color.brand_pattern)
-    val sheenColor = colorResource(R.color.brand_sheen)
+    val brandColor = MaterialTheme.colorScheme.primaryContainer
+    val onBrandColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val patternColor = MaterialTheme.colorScheme.primary
+    val sheenColor = MaterialTheme.colorScheme.tertiary
 
     val density = LocalDensity.current
     val displayLarge = MaterialTheme.typography.displayLarge
@@ -261,7 +261,7 @@ fun UpdaterCard(
                     Spacer(modifier = Modifier.width(markWidth * VERSION_MARK_SPACING_RATIO))
 
                     Text(
-                        text = buildVersion,
+                        text = androidVersion,
                         style = versionStyle,
                         modifier = Modifier.alignByBaseline(),
                     )
@@ -269,23 +269,30 @@ fun UpdaterCard(
 
                 Spacer(modifier = Modifier.height(SettingsSpace.medium5))
 
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
                             horizontal = SettingsDimension.paddingLarge,
                             vertical = SettingsDimension.paddingLarge,
                         ),
-                    horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
+                    verticalArrangement = Arrangement.spacedBy(SettingsSpace.medium4),
                 ) {
-                    InfoColumn(
-                        label = stringResource(R.string.header_build_version, buildVersion),
-                        value = stringResource(R.string.header_android_version, androidVersion),
-                    )
-                    InfoColumn(
-                        label = stringResource(R.string.build_date),
-                        value = buildDate,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
+                    ) {
+                        InfoColumn(
+                            label = "CustomOS",
+                            value = androidVersion,
+                            modifier = Modifier.weight(1f),
+                        )
+                        InfoColumn(
+                            label = stringResource(R.string.build_date),
+                            value = buildDate,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     InfoColumn(
                         label = stringResource(R.string.security_update),
                         value = securityPatch,
@@ -327,8 +334,10 @@ private fun Modifier.updaterHeaderPattern(
 private fun InfoColumn(
     label: String,
     value: String,
+    modifier: Modifier = Modifier,
 ) {
     Column(
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SettingsSpace.extraSmall2),
     ) {
         Text(
