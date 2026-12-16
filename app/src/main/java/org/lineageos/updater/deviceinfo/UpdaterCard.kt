@@ -245,7 +245,12 @@ fun UpdaterCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(SettingsDimension.paddingLarge),
+                        .padding(
+                            start = SettingsDimension.paddingLarge,
+                            end = SettingsDimension.paddingLarge,
+                            top = 14.dp,
+                            bottom = 4.dp,
+                        ),
                 ) {
                     Image(
                         painter = painterResource(R.drawable.lineage_mark_tight),
@@ -267,16 +272,16 @@ fun UpdaterCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(SettingsSpace.medium5))
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            horizontal = SettingsDimension.paddingLarge,
-                            vertical = SettingsDimension.paddingLarge,
+                            start = SettingsDimension.paddingLarge,
+                            end = SettingsDimension.paddingLarge,
+                            top = 4.dp,
+                            bottom = 14.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(SettingsSpace.medium4),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
