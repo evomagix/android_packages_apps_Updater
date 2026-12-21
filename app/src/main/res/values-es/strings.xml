@@ -72,6 +72,8 @@
     <string name="snack_download_verified">Descarga completada.</string>
     <string name="snack_update_not_installable">Esta actualización no puede instalarse sobre la versión actual.</string>
     <string name="header_android_version">Android <xliff:g id="version" example="16">%1$s</xliff:g></string>
+    <string name="android_version_label">Android</string>
+    <string name="device_label">Dispositivo</string>
     <string name="build_date">Fecha de compilación</string>
     <string name="security_update">Actualización de seguridad</string>
     <string name="show_changelog">Cambios recientes</string>

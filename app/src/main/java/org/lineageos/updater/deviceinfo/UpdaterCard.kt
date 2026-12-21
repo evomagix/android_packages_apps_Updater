@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-FileCopyrightText: CustomOS
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -14,15 +15,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
@@ -31,14 +32,10 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.android.settingslib.spa.debug.UiModePreviews
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraLarge1
@@ -48,21 +45,13 @@ import org.lineageos.updater.R
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-// Brand guide: "Mark height based on text x-height". Approximate Roboto x-height from font size.
-private const val MARK_X_HEIGHT_RATIO = 0.55f
+// Pattern: preferred motif radius before snapping the pattern to the card height.
+private const val PATTERN_BASE_RADIUS_DP = 28
 
-// Brand guide: "Do not warp, transform". Derive width from height to keep logo proportions.
-private const val MARK_WIDTH_MULTIPLIER = 1.2f
+// Pattern: keep each tile proportional to the motif radius on every screen size.
+private const val PATTERN_TILE_RADIUS_RATIO = 5.5f
 
-// Brand guide: "higher numbers' lower edges". Scale the gap from the mark, not a fixed dp.
-private const val VERSION_MARK_SPACING_RATIO = 0.18f
-
-// Pattern: preferred circle radius before snapping the pattern to the card height.
-private const val PATTERN_BASE_RADIUS_DP = 25
-
-// Pattern: keep each tile proportional to the circle radius on every screen size.
-private const val PATTERN_TILE_RADIUS_RATIO = 6f
-
+// CustomOS AGSL geometric constellation shader: subtle open C-arcs + 4-point sparkle stars.
 private const val PATTERN_SHADER_SRC =
     """ uniform float iTileSize;
     uniform float iRadius;
@@ -70,122 +59,58 @@ private const val PATTERN_SHADER_SRC =
     layout(color) uniform half4 iPatternColor;
     layout(color) uniform half4 iSheenColor;
 
-    float circleAlpha(float2 point, float2 center, float radius) {
-        return smoothstep(radius + 1.0, radius - 1.0, length(point - center));
+    float cArcAlpha(float2 point, float2 center, float radius, float halfStroke) {
+        float2 d = point - center;
+        float dist = length(d);
+        float ring = smoothstep(halfStroke + 1.0, halfStroke - 1.0, abs(dist - radius));
+        // Open mouth on the right side (approx +/- 38 deg) to echo the CustomOS C mark.
+        float mouth = smoothstep(-0.08, 0.08, abs(d.y) - d.x * 0.78);
+        float keepLeft = step(d.x, 0.0);
+        return ring * max(keepLeft, mouth);
     }
 
-    float bottomSemiAlpha(float2 point, float2 center, float radius) {
-        return circleAlpha(point, center, radius) * step(center.y, point.y);
-    }
-
-    float rightSemiAlpha(float2 point, float2 center, float radius) {
-        return circleAlpha(point, center, radius) * step(center.x, point.x);
+    float sparkleAlpha(float2 point, float2 center, float size) {
+        float2 p = abs(point - center);
+        float val = sqrt(p.x + 0.001) + sqrt(p.y + 0.001);
+        float limit = sqrt(size);
+        return smoothstep(limit + 0.14, limit - 0.14, val);
     }
 
     half4 main(float2 fragCoord) {
         float tileSize = iTileSize;
         float radius = iRadius;
+        float halfStroke = max(1.5, radius * 0.14);
+        float starSize = radius * 0.42;
         float2 local = mod(fragCoord, tileSize);
         float hit = 0.0;
 
-        /* Accumulate coverage from this tile and its 8 neighbours. */
         for (int dy = -1; dy <= 1; dy++) {
             for (int dx = -1; dx <= 1; dx++) {
                 float2 point = local - float2(float(dx), float(dy)) * tileSize;
 
-                /* Full circles. */
-                hit = max(hit, circleAlpha(point, float2(tileSize / 3.0, 0.0), radius));
-                hit = max(
-                    hit,
-                    circleAlpha(point, float2(tileSize * 2.0 / 3.0, tileSize / 3.0), radius)
-                );
-                hit = max(hit, circleAlpha(point, float2(0.0, tileSize * 2.0 / 3.0), radius));
+                // Primary C-arcs
+                hit = max(hit, cArcAlpha(point, float2(tileSize * 0.25, tileSize * 0.25), radius, halfStroke));
+                hit = max(hit, cArcAlpha(point, float2(tileSize * 0.75, tileSize * 0.75), radius * 0.85, halfStroke));
 
-                /* Bottom semicircles. */
-                hit = max(
-                    hit,
-                    bottomSemiAlpha(
-                        point,
-                        float2(tileSize / 3.0, tileSize * 2.0 / 3.0),
-                        radius
-                    )
-                );
-                hit = max(hit, bottomSemiAlpha(point, float2(tileSize * 2.0 / 3.0, 0.0), radius));
-                hit = max(
-                    hit,
-                    bottomSemiAlpha(point, float2(0.0, tileSize / 3.0), radius)
-                );
-                hit = max(
-                    hit,
-                    bottomSemiAlpha(point, float2(tileSize / 2.0, tileSize / 2.0), radius)
-                );
-                hit = max(
-                    hit,
-                    bottomSemiAlpha(
-                        point,
-                        float2(tileSize * 5.0 / 6.0, tileSize * 5.0 / 6.0),
-                        radius
-                    )
-                );
-                hit = max(
-                    hit,
-                    bottomSemiAlpha(point, float2(tileSize / 6.0, tileSize / 6.0), radius)
-                );
-
-                /* Right semicircles. */
-                hit = max(
-                    hit,
-                    rightSemiAlpha(point, float2(tileSize / 2.0, tileSize * 5.0 / 6.0), radius)
-                );
-                hit = max(
-                    hit,
-                    rightSemiAlpha(point, float2(tileSize * 5.0 / 6.0, tileSize / 6.0), radius)
-                );
-                hit = max(
-                    hit,
-                    rightSemiAlpha(point, float2(tileSize / 6.0, tileSize / 2.0), radius)
-                );
-                hit = max(
-                    hit,
-                    rightSemiAlpha(
-                        point,
-                        float2(tileSize * 2.0 / 3.0, tileSize * 2.0 / 3.0),
-                        radius
-                    )
-                );
-                hit = max(hit, rightSemiAlpha(point, float2(0.0, 0.0), radius));
-                hit = max(
-                    hit,
-                    rightSemiAlpha(point, float2(tileSize / 3.0, tileSize / 3.0), radius)
-                );
+                // Paired 4-point sparkle stars at arc openings and constellation nodes
+                hit = max(hit, sparkleAlpha(point, float2(tileSize * 0.25 + radius * 0.85, tileSize * 0.25), starSize));
+                hit = max(hit, sparkleAlpha(point, float2(tileSize * 0.75 + radius * 0.72, tileSize * 0.75), starSize * 0.85));
+                hit = max(hit, sparkleAlpha(point, float2(tileSize * 0.75, tileSize * 0.22), starSize * 0.65));
+                hit = max(hit, sparkleAlpha(point, float2(tileSize * 0.22, tileSize * 0.78), starSize * 0.65));
             }
         }
 
-        /* Layer 1 — tiled shapes at 10% opacity. */
-        float patternAlpha = 0.10 * hit * iPatternColor.a;
+        // Layer 1 — tiled CustomOS motif at subtle 11% opacity.
+        float patternAlpha = 0.11 * hit * iPatternColor.a;
         half4 pattern = half4(iPatternColor.rgb * patternAlpha, patternAlpha);
 
-        /*
-         * Layer 2 — linear sheen, clipped to the same pattern coverage.
-         * The extra 16% multiplier matches the exported design opacity.
-         */
-        float2 gradEnd = float2(iResolution.x * 1.0314, iResolution.y * 0.9208);
-        float2 dir = gradEnd;
-        float t = clamp(dot(fragCoord, dir) / dot(dir, dir), 0.0, 1.0);
-
-        float gradAlpha;
-        if (t <= 0.326923) {
-            gradAlpha = 0.16;
-        } else if (t <= 0.66) {
-            gradAlpha = mix(0.16, 1.0, (t - 0.326923) / (0.66 - 0.326923));
-        } else {
-            gradAlpha = mix(1.0, 0.08, (t - 0.66) / (1.0 - 0.66));
-        }
-
-        float sheenAlpha = gradAlpha * 0.16 * hit * iSheenColor.a;
+        // Layer 2 — smooth diagonal luminous sheen across the card.
+        float2 gradEnd = float2(iResolution.x * 1.05, iResolution.y * 0.90);
+        float t = clamp(dot(fragCoord, gradEnd) / max(dot(gradEnd, gradEnd), 1.0), 0.0, 1.0);
+        float wave = sin(t * 3.14159265);
+        float sheenAlpha = (0.05 + 0.14 * wave * hit) * iSheenColor.a;
         half4 sheen = half4(iSheenColor.rgb * sheenAlpha, sheenAlpha);
 
-        /* Composite sheen over the base pattern. */
         return sheen + pattern * (1.0 - sheen.a);
     }
 """
@@ -198,31 +123,12 @@ fun UpdaterCard(
     securityPatch: String,
     modifier: Modifier = Modifier,
     shape: Shape = CornerExtraLarge1,
+    device: String = DeviceInfoUtils.device,
 ) {
     val brandColor = MaterialTheme.colorScheme.primaryContainer
     val onBrandColor = MaterialTheme.colorScheme.onPrimaryContainer
     val patternColor = MaterialTheme.colorScheme.primary
     val sheenColor = MaterialTheme.colorScheme.tertiary
-
-    val density = LocalDensity.current
-    val displayLarge = MaterialTheme.typography.displayLarge
-
-    val versionStyle = remember(displayLarge) {
-        /*
-         * Brand guide: "Roboto Light version text, spaced in 8%".
-         */
-        displayLarge.copy(
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Light,
-            letterSpacing = (-0.08).em,
-            lineHeight = displayLarge.fontSize,
-        )
-    }
-
-    val markHeight = remember(versionStyle, density) {
-        with(density) { (versionStyle.fontSize.toPx() * MARK_X_HEIGHT_RATIO).toDp() }
-    }
-    val markWidth = markHeight * MARK_WIDTH_MULTIPLIER
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -248,26 +154,38 @@ fun UpdaterCard(
                         .padding(
                             start = SettingsDimension.paddingLarge,
                             end = SettingsDimension.paddingLarge,
-                            top = 14.dp,
-                            bottom = 4.dp,
+                            top = 18.dp,
+                            bottom = 10.dp,
                         ),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Image(
                         painter = painterResource(R.drawable.lineage_mark_tight),
                         contentDescription = stringResource(R.string.brand_name),
-                        modifier = Modifier
-                            .width(markWidth)
-                            .alignBy { it.measuredHeight },
-                        contentScale = ContentScale.FillWidth,
-                        // Brand guide: "Use white when on dark backgrounds".
+                        modifier = Modifier.size(38.dp),
+                        contentScale = ContentScale.Fit,
                         colorFilter = ColorFilter.tint(onBrandColor),
                     )
 
-                    Spacer(modifier = Modifier.width(markWidth * VERSION_MARK_SPACING_RATIO))
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = stringResource(R.string.brand_name),
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = onBrandColor,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
                         text = androidVersion,
-                        style = versionStyle,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Light,
+                        ),
+                        color = onBrandColor.copy(alpha = 0.82f),
                         modifier = Modifier.alignByBaseline(),
                     )
                 }
@@ -279,29 +197,48 @@ fun UpdaterCard(
                             start = SettingsDimension.paddingLarge,
                             end = SettingsDimension.paddingLarge,
                             top = 4.dp,
-                            bottom = 14.dp,
+                            bottom = 16.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
                     ) {
                         InfoColumn(
-                            label = "CustomOS",
+                            label = stringResource(R.string.android_version_label),
                             value = androidVersion,
+                            labelColor = onBrandColor.copy(alpha = 0.74f),
+                            valueColor = onBrandColor,
                             modifier = Modifier.weight(1f),
                         )
                         InfoColumn(
-                            label = stringResource(R.string.build_date),
-                            value = buildDate,
+                            label = stringResource(R.string.device_label),
+                            value = device.ifEmpty { buildVersion },
+                            labelColor = onBrandColor.copy(alpha = 0.74f),
+                            valueColor = onBrandColor,
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    InfoColumn(
-                        label = stringResource(R.string.security_update),
-                        value = securityPatch,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
+                    ) {
+                        InfoColumn(
+                            label = stringResource(R.string.build_date),
+                            value = buildDate,
+                            labelColor = onBrandColor.copy(alpha = 0.74f),
+                            valueColor = onBrandColor,
+                            modifier = Modifier.weight(1f),
+                        )
+                        InfoColumn(
+                            label = stringResource(R.string.security_update),
+                            value = securityPatch,
+                            labelColor = onBrandColor.copy(alpha = 0.74f),
+                            valueColor = onBrandColor,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -312,10 +249,6 @@ private fun Modifier.updaterHeaderPattern(
     patternColor: Color,
     sheenColor: Color,
 ): Modifier = drawWithCache {
-    /*
-     * Snap radius to height so each border lands at a circle start or center,
-     * avoiding random cropped arcs.
-     */
     val baseRadiusPx = PATTERN_BASE_RADIUS_DP.dp.toPx()
     val radiusSteps = max(1, (size.height / baseRadiusPx).roundToInt())
     val radiusPx = size.height / radiusSteps
@@ -339,6 +272,8 @@ private fun Modifier.updaterHeaderPattern(
 private fun InfoColumn(
     label: String,
     value: String,
+    labelColor: Color,
+    valueColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -347,13 +282,15 @@ private fun InfoColumn(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = FontWeight.Normal,
-            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = labelColor,
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontWeight = FontWeight.Medium,
+            ),
+            color = valueColor,
         )
     }
 }
@@ -363,10 +300,11 @@ private fun InfoColumn(
 private fun UpdaterCardPreview() {
     SettingsTheme {
         UpdaterCard(
-            buildVersion = "23.2",
-            androidVersion = "16",
-            buildDate = "Feb 20",
-            securityPatch = "Feb 2026",
+            buildVersion = "17",
+            androidVersion = "17",
+            buildDate = "Apr 20",
+            securityPatch = "Apr 2026",
+            device = "blazer",
             modifier = Modifier.padding(SettingsDimension.itemPadding),
         )
     }

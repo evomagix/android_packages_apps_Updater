@@ -37,6 +37,7 @@ fun DeviceInfoBanner(modifier: Modifier = Modifier) {
     val locale = remember(context, configuration.locales) { StringUtil.getCurrentLocale(context) }
     val buildVersion = remember { DeviceInfoUtils.buildVersion }
     val androidVersion = remember { DeviceInfoUtils.androidVersion }
+    val device = remember { DeviceInfoUtils.device }
     val buildDate = remember(locale) {
         DateFormat.getInstanceForSkeleton("MMMd", locale)
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
@@ -51,6 +52,7 @@ fun DeviceInfoBanner(modifier: Modifier = Modifier) {
         androidVersion = androidVersion,
         buildDate = buildDate,
         securityPatch = securityPatch,
+        device = device,
         modifier = modifier,
     )
 }
@@ -62,6 +64,7 @@ fun DeviceInfoBanner(
     buildDate: String,
     securityPatch: String,
     modifier: Modifier = Modifier,
+    device: String = DeviceInfoUtils.device,
 ) {
     val uiMode = LocalConfiguration.current.uiMode
     val isTv = (uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
@@ -76,6 +79,7 @@ fun DeviceInfoBanner(
             androidVersion = androidVersion,
             buildDate = buildDate,
             securityPatch = securityPatch,
+            device = device,
             modifier = Modifier.fillMaxWidth(),
             shape = if (isTv) {
                 CornerExtraLarge1
