@@ -134,4 +134,12 @@
     <string name="local_update_import_success_message">Fecha de compilación: <xliff:g id="build_date" example="Apr 27">%1$s</xliff:g>\n\nPulsa sobre la actualización importada para ver las acciones disponibles.</string>
     <string name="local_update_import_failure">Error al importar actualización local</string>
     <string name="local_update_name">Actualización local</string>
+
+    <!-- In-app CustomOS Changelog -->
+    <string name="changelog_dialog_title">Novedades de CustomOS</string>
+    <string name="changelog_loading">Cargando registro de cambios\u2026</string>
+    <string name="changelog_empty">No se encontró un registro de cambios local en esta compilación.</string>
+    <string name="changelog_open_github">GitHub</string>
+    <string name="changelog_footer_title">Cambios de esta compilación</string>
+    <string name="changelog_footer_summary">Ver las novedades incluidas en esta versión de CustomOS</string>
 </resources>

@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -28,11 +32,16 @@ import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraSmal
 import com.android.settingslib.spa.framework.theme.SettingsSpace.small1
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import org.lineageos.updater.R
-import org.lineageos.updater.deviceinfo.DeviceInfoUtils
+import org.lineageos.updater.deviceinfo.ChangelogDialog
 
 @Composable
 fun DeviceInfoActionButtons(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    var showChangelog by remember { mutableStateOf(false) }
+
+    if (showChangelog) {
+        ChangelogDialog(onDismiss = { showChangelog = false })
+    }
 
     Row(
         modifier = modifier
@@ -51,11 +60,7 @@ fun DeviceInfoActionButtons(modifier: Modifier = Modifier) {
             contentColor = MaterialTheme.colorScheme.onSurface,
         )
         TextButton(
-            onClick = {
-                val url = context.getString(R.string.menu_changelog_url, DeviceInfoUtils.device)
-                val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                context.startActivity(intent)
-            },
+            onClick = { showChangelog = true },
             colors = buttonColors,
         ) {
             Text(text = stringResource(R.string.show_changelog))

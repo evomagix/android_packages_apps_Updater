@@ -45,6 +45,7 @@ import com.android.settingslib.spa.widget.ui.Category
 import org.lineageos.updater.controller.UpdaterController
 import org.lineageos.updater.data.Update
 import org.lineageos.updater.data.UpdateStatus
+import org.lineageos.updater.deviceinfo.ChangelogDialog
 import org.lineageos.updater.deviceinfo.DeviceInfoBanner
 import org.lineageos.updater.preferences.PreferencesActivity
 import org.lineageos.updater.updates.UpdateList
@@ -346,10 +347,21 @@ private fun UpdatesFooter(
     onLocalUpdateClick: () -> Unit,
     onPreferencesClick: () -> Unit,
 ) {
+    var showChangelog by remember { mutableStateOf(false) }
+    val changelogSummary = stringResource(R.string.changelog_footer_summary)
     val localUpdateSummary = stringResource(R.string.local_update_import_summary)
     val preferencesSummary = stringResource(R.string.preferences_summary)
 
+    if (showChangelog) {
+        ChangelogDialog(onDismiss = { showChangelog = false })
+    }
+
     Category {
+        Preference(object : PreferenceModel {
+            override val title = stringResource(R.string.changelog_footer_title)
+            override val summary = { changelogSummary }
+            override val onClick = { showChangelog = true }
+        })
         Preference(object : PreferenceModel {
             override val title = stringResource(R.string.local_update_import)
             override val summary = { localUpdateSummary }

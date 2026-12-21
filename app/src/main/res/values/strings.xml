@@ -193,4 +193,12 @@
     <string name="local_update_import_success_message">Build date: <xliff:g id="build_date" example="Apr 27">%1$s</xliff:g>\n\nTap the imported update to view available actions.</string>
     <string name="local_update_import_failure">Failed to import local update</string>
     <string name="local_update_name">Local update</string>
+
+    <!-- In-app CustomOS Changelog -->
+    <string name="changelog_dialog_title">What\'s new in CustomOS</string>
+    <string name="changelog_loading">Loading changelog\u2026</string>
+    <string name="changelog_empty">No local changelog found for this build.</string>
+    <string name="changelog_open_github">GitHub</string>
+    <string name="changelog_footer_title">Build changelog</string>
+    <string name="changelog_footer_summary">View changes included in this CustomOS build</string>
 </resources>
