@@ -9,7 +9,6 @@ import android.content.Context
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.text.format.DateUtils
-import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,12 +34,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieConstants
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.widget.ui.SettingsBody
 import kotlinx.coroutines.delay
 import org.lineageos.updater.R
-import org.lineageos.updater.ui.Lottie
 import java.util.Date
 
 private const val MIN_CHECKING_DURATION_MILLIS = 2_000L
@@ -94,20 +91,18 @@ fun UpdatesCheck(
         when (uiState.displayedState) {
             UpdatesCheckState.Idle -> Unit
             UpdatesCheckState.Checking -> StatusContent(
-                R.raw.sysupdater_progress,
-                R.string.checking_for_updates,
+                isError = false,
+                textResId = R.string.checking_for_updates,
             )
 
             UpdatesCheckState.NoInternet -> StatusContent(
-                R.raw.sysupdater_error,
-                R.string.check_your_internet_connection,
-                iterations = 1,
+                isError = true,
+                textResId = R.string.check_your_internet_connection,
             )
 
             UpdatesCheckState.Error -> StatusContent(
-                R.raw.sysupdater_error,
-                R.string.updates_check_failed,
-                iterations = 1,
+                isError = true,
+                textResId = R.string.updates_check_failed,
             )
         }
 
@@ -147,21 +142,19 @@ private fun CheckForUpdatesButton(
  */
 @Composable
 private fun StatusContent(
-    @RawRes animationResId: Int,
+    isError: Boolean,
     @StringRes textResId: Int,
-    iterations: Int = LottieConstants.IterateForever,
 ) {
     val text = stringResource(textResId)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(SettingsDimension.itemPaddingVertical),
     ) {
-        Lottie(
-            resId = animationResId,
+        CustomOsUpdateAnimation(
+            isError = isError,
             modifier = Modifier
                 .size(AnimationSize)
                 .semantics { contentDescription = text },
-            iterations = iterations,
         )
         SettingsBody(text)
     }
