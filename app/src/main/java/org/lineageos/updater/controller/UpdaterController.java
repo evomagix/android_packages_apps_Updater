@@ -416,8 +416,8 @@ public class UpdaterController {
                     .setProgressListener(getProgressListener(downloadId))
                     .setUseDuplicateLinks(true)
                     .build();
-        } catch (IOException exception) {
-            Log.e(TAG, "Could not build download client");
+        } catch (IOException | IllegalStateException exception) {
+            Log.e(TAG, "Could not build download client", exception);
             entry.mUpdate = entry.mUpdate.withStatus(UpdateStatus.PAUSED_ERROR);
             notifyUpdateChange(downloadId);
             return;
@@ -464,8 +464,8 @@ public class UpdaterController {
                         .setProgressListener(getProgressListener(downloadId))
                         .setUseDuplicateLinks(true)
                         .build();
-            } catch (IOException exception) {
-                Log.e(TAG, "Could not build download client");
+            } catch (IOException | IllegalStateException exception) {
+                Log.e(TAG, "Could not build download client", exception);
                 entry.mUpdate = entry.mUpdate.withStatus(UpdateStatus.PAUSED_ERROR);
                 notifyUpdateChange(downloadId);
                 return;
