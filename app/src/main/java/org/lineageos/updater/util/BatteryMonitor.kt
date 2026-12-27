@@ -40,19 +40,7 @@ class BatteryMonitor(
         val isLevelOk: Boolean
             get() = level >= if (isCharging) MIN_BATT_PCT_CHARGING else MIN_BATT_PCT_DISCHARGING
 
-        /**
-     * Re-applies the update_engine performance mode from the current charging state and user
-     * preference, asynchronously and off the main thread. Safe to call from any thread.
-     */
-    fun refreshPerformanceMode() {
-        coroutineScope.launch(perfModeDispatcher) {
-            setPerformanceMode(
-                currentBatteryState.isAcCharging || userPreferencesRepository.getAbPerfMode()
-            )
-        }
-    }
-
-    companion object {
+        companion object {
             const val MIN_BATT_PCT_CHARGING = 20
             const val MIN_BATT_PCT_DISCHARGING = 30
         }
