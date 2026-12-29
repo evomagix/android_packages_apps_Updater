@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -115,6 +119,7 @@ private const val PATTERN_SHADER_SRC =
     }
 """
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UpdaterCard(
     buildVersion: String,
@@ -124,6 +129,8 @@ fun UpdaterCard(
     modifier: Modifier = Modifier,
     shape: Shape = CornerExtraLarge1,
     device: String = DeviceInfoUtils.device,
+    // For narrow, short panes such as TVs': less space, and info that wraps to a new line
+    compact: Boolean = false,
 ) {
     val brandColor = MaterialTheme.colorScheme.primaryContainer
     val onBrandColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -190,54 +197,92 @@ fun UpdaterCard(
                     )
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = SettingsDimension.paddingLarge,
-                            end = SettingsDimension.paddingLarge,
-                            top = 4.dp,
-                            bottom = 16.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
+                if (compact) {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = SettingsDimension.paddingLarge,
+                                vertical = 12.dp,
+                            ),
                         horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         InfoColumn(
                             label = stringResource(R.string.android_version_label),
                             value = androidVersion,
                             labelColor = onBrandColor.copy(alpha = 0.74f),
                             valueColor = onBrandColor,
-                            modifier = Modifier.weight(1f),
                         )
                         InfoColumn(
                             label = stringResource(R.string.device_label),
                             value = device.ifEmpty { buildVersion },
                             labelColor = onBrandColor.copy(alpha = 0.74f),
                             valueColor = onBrandColor,
-                            modifier = Modifier.weight(1f),
                         )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
-                    ) {
                         InfoColumn(
                             label = stringResource(R.string.build_date),
                             value = buildDate,
                             labelColor = onBrandColor.copy(alpha = 0.74f),
                             valueColor = onBrandColor,
-                            modifier = Modifier.weight(1f),
                         )
                         InfoColumn(
                             label = stringResource(R.string.security_update),
                             value = securityPatch,
                             labelColor = onBrandColor.copy(alpha = 0.74f),
                             valueColor = onBrandColor,
-                            modifier = Modifier.weight(1f),
                         )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = SettingsDimension.paddingLarge,
+                                end = SettingsDimension.paddingLarge,
+                                top = 4.dp,
+                                bottom = 16.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
+                        ) {
+                            InfoColumn(
+                                label = stringResource(R.string.android_version_label),
+                                value = androidVersion,
+                                labelColor = onBrandColor.copy(alpha = 0.74f),
+                                valueColor = onBrandColor,
+                                modifier = Modifier.weight(1f),
+                            )
+                            InfoColumn(
+                                label = stringResource(R.string.device_label),
+                                value = device.ifEmpty { buildVersion },
+                                labelColor = onBrandColor.copy(alpha = 0.74f),
+                                valueColor = onBrandColor,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(SettingsDimension.paddingLarge),
+                        ) {
+                            InfoColumn(
+                                label = stringResource(R.string.build_date),
+                                value = buildDate,
+                                labelColor = onBrandColor.copy(alpha = 0.74f),
+                                valueColor = onBrandColor,
+                                modifier = Modifier.weight(1f),
+                            )
+                            InfoColumn(
+                                label = stringResource(R.string.security_update),
+                                value = securityPatch,
+                                labelColor = onBrandColor.copy(alpha = 0.74f),
+                                valueColor = onBrandColor,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
@@ -263,8 +308,13 @@ private fun Modifier.updaterHeaderPattern(
     }
     val brush = ShaderBrush(shader)
 
+    val patternLayer = obtainGraphicsLayer().apply {
+        compositingStrategy = CompositingStrategy.Offscreen
+        record { drawRect(brush) }
+    }
+
     onDrawBehind {
-        drawRect(brush)
+        drawLayer(patternLayer)
     }
 }
 
