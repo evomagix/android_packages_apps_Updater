@@ -48,6 +48,7 @@ import org.lineageos.updater.data.UpdateStatus
 import org.lineageos.updater.deviceinfo.ChangelogDialog
 import org.lineageos.updater.deviceinfo.DeviceInfoBanner
 import org.lineageos.updater.preferences.PreferencesActivity
+import org.lineageos.updater.ui.CustomUpdaterScreen
 import org.lineageos.updater.ui.tv.TvUpdatesScreen
 import org.lineageos.updater.ui.tv.isTelevision
 import org.lineageos.updater.updates.UpdateList
@@ -98,6 +99,7 @@ abstract class UpdatesScaffoldActivity : ComponentActivity() {
                                 )
                             )
                         },
+                        onBackClick = { finish() },
                         onControllerStateChanged = { notifyControllerStateChanged() },
                     )
                 }
@@ -127,21 +129,23 @@ private fun UpdatesScaffoldContent(
     onRefreshClick: () -> Unit,
     onLocalUpdateClick: () -> Unit,
     onPreferencesClick: () -> Unit,
+    onBackClick: () -> Unit,
     onControllerStateChanged: () -> Unit,
 ) {
     val title = getTitleForUpdateStatus(uiState.updates)
 
     val actionDialogState = remember { mutableStateOf<AlertDialogState?>(null) }
 
+    val actionState = rememberUpdatesActionState(
+        model = uiState.updatesCheckModel,
+        updates = uiState.updates,
+        updaterController = updaterController,
+        controllerStateVersion = controllerStateVersion,
+        showDialog = { actionDialogState.value = it },
+        onControllerStateChanged = onControllerStateChanged,
+    )
+
     if (isTelevision()) {
-        val actionState = rememberUpdatesActionState(
-            model = uiState.updatesCheckModel,
-            updates = uiState.updates,
-            updaterController = updaterController,
-            controllerStateVersion = controllerStateVersion,
-            showDialog = { actionDialogState.value = it },
-            onControllerStateChanged = onControllerStateChanged,
-        )
         TvUpdatesScreen(
             title = title,
             checkModel = uiState.updatesCheckModel,
@@ -164,35 +168,18 @@ private fun UpdatesScaffoldContent(
         )
     }
 
-    SettingsScaffold(title = title) { paddingValues ->
-        if (isWideScreen()) {
-            WideUpdatesScaffold(
-                paddingValues = paddingValues,
-                updatesCheckModel = uiState.updatesCheckModel,
-                updates = uiState.updates,
-                updaterController = updaterController,
-                controllerStateVersion = controllerStateVersion,
-                showDialog = { actionDialogState.value = it },
-                onControllerStateChanged = onControllerStateChanged,
-                onRefreshClick = onRefreshClick,
-                onLocalUpdateClick = onLocalUpdateClick,
-                onPreferencesClick = onPreferencesClick,
-            )
-        } else {
-            UpdatesScaffold(
-                paddingValues = paddingValues,
-                updatesCheckModel = uiState.updatesCheckModel,
-                updates = uiState.updates,
-                updaterController = updaterController,
-                controllerStateVersion = controllerStateVersion,
-                showDialog = { actionDialogState.value = it },
-                onControllerStateChanged = onControllerStateChanged,
-                onRefreshClick = onRefreshClick,
-                onLocalUpdateClick = onLocalUpdateClick,
-                onPreferencesClick = onPreferencesClick,
-            )
-        }
-    }
+    CustomUpdaterScreen(
+        isWide = isWideScreen(),
+        updates = uiState.updates,
+        items = actionState.items,
+        checkModel = uiState.updatesCheckModel,
+        checkUiState = actionState.checkUiState,
+        onAction = actionState.onAction,
+        onRefreshClick = onRefreshClick,
+        onLocalUpdateClick = onLocalUpdateClick,
+        onPreferencesClick = onPreferencesClick,
+        onBackClick = onBackClick,
+    )
 }
 
 @Composable
